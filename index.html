@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's the Matter?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: a clinic "first aid kit" — sticky tab bar, one activity panel at a time, picture cards in a grid */
+:root{
+  --bg:#f3f8f7; --panel:#ffffff; --ink:#1d2b3a; --muted:#5b6b78; --line:#d7e4e2;
+  --aid:#e2463f; --aid-soft:#fde3e1; --have:#0f8f8a; --have-soft:#d8f1ef; --feel:#7a4cc2; --feel-soft:#ece3fa;
+  --ok:#1e8a4c; --ok-soft:#dcf3e5; --no:#c2410c; --no-soft:#fde7da;
+  --display:"Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111a21; --panel:#18242d; --ink:#e8f0f2; --muted:#9db0bb; --line:#2a3a45;
+  --aid:#ff6b62; --aid-soft:#3a1f20; --have:#3cc7bf; --have-soft:#14332f; --feel:#b79cf0; --feel-soft:#2a2240;
+  --ok:#4fd18a; --ok-soft:#173225; --no:#ff8f5a; --no-soft:#3a2418; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111a21; --panel:#18242d; --ink:#e8f0f2; --muted:#9db0bb; --line:#2a3a45;
+  --aid:#ff6b62; --aid-soft:#3a1f20; --have:#3cc7bf; --have-soft:#14332f; --feel:#b79cf0; --feel-soft:#2a2240;
+  --ok:#4fd18a; --ok-soft:#173225; --no:#ff8f5a; --no-soft:#3a2418; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cross{width:48px;height:48px;flex:none;background:var(--aid);border-radius:12px;position:relative}
+.cross::before,.cross::after{content:"";position:absolute;background:#fff;border-radius:3px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cross::before{width:28px;height:9px}.cross::after{width:9px;height:28px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.05;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-weight:700}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:8px;flex-wrap:wrap;padding-block:14px;margin-top:10px;border-bottom:2px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tab{font:800 1rem var(--body);padding:9px 16px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button{font-family:var(--body)}
+button:focus-visible,.tab:focus-visible{outline:3px solid var(--have);outline-offset:2px}
+section{padding-top:22px}
+h2{font-family:var(--display);font-weight:800;font-size:1.6rem;margin:0 0 4px;line-height:1.15}
+.hint{color:var(--muted);margin:0 0 16px;max-width:65ch}
+.es{font-style:italic;color:var(--muted);font-weight:500}
+
+/* picture sprite: 4x3 grid, show top 74% of each card so the printed word is hidden */
+.pic{width:100%;aspect-ratio:100/74;max-width:100%;background-image:url("cards.webp");background-size:400% auto;background-repeat:no-repeat;border-radius:12px;background-color:var(--line)}
+
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:center;color:var(--ink)}
+.card:hover{border-color:var(--have)}
+.word{font-family:var(--display);font-weight:800;font-size:1.3rem;line-height:1.1;min-height:1.6em;display:flex;align-items:center;justify-content:center;gap:6px}
+.word .q{color:var(--muted)}
+.say{font-size:.85rem;color:var(--muted);font-weight:700}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 8px;border-radius:999px}
+.tag.have{background:var(--have-soft);color:var(--have)}.tag.feel{background:var(--feel-soft);color:var(--feel)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.btn{font:800 1rem var(--body);padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--aid);border-color:var(--aid);color:#fff}
+
+/* quiz */
+.stage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px}
+@media (max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage .pic{max-width:340px}
+.prompt{font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.2;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{font:800 1.15rem var(--body);padding:14px 10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:var(--no-soft);border-color:var(--no);color:var(--no)}
+.opt:disabled{cursor:default}
+.feedback{min-height:3.2em;margin-top:14px;font-weight:700;font-size:1.05rem}
+.feedback .good{color:var(--ok)}.feedback .bad{color:var(--no)}
+.score{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dot.r{background:var(--ok)}.dot.w{background:var(--no)}
+.v-have{color:var(--have);font-weight:800}.v-feel{color:var(--feel);font-weight:800}
+
+/* grammar */
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+@media (max-width:640px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rule{border-radius:16px;padding:16px 18px;border:2px solid}
+.rule.have{background:var(--have-soft);border-color:var(--have)}
+.rule.feel{background:var(--feel-soft);border-color:var(--feel)}
+.rule h3{font-family:var(--display);font-size:1.35rem;margin:0 0 4px;line-height:1.1}
+.rule.have h3{color:var(--have)}.rule.feel h3{color:var(--feel)}
+.rule table{border-collapse:collapse;width:100%;font-size:1.02rem}
+.rule td{padding:3px 6px 3px 0;vertical-align:top}
+.rule td:first-child{font-weight:800;width:42%}
+.rule .with{margin:8px 0 0;font-size:.95rem}
+.builder{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{font:800 1rem var(--body);padding:7px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.minis{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+@media (max-width:760px){.minis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.mini{padding:0;border:3px solid transparent;border-radius:10px;background:none;cursor:pointer}
+.mini[aria-pressed="true"]{border-color:var(--aid)}
+.mini .pic{border-radius:7px}
+.sentence{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.2;margin:16px 0 0;text-wrap:balance;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.speak{font:800 .9rem var(--body);border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.blank{display:inline-block;min-width:3.4em;border-bottom:4px solid var(--muted);text-align:center;color:var(--muted)}
+
+/* mime */
+.mime{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px}
+@media (max-width:700px){.mime{grid-template-columns:minmax(0,1fr)}}
+.bubble{display:inline-block;border:2px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.15rem;margin:4px 0}
+.bubble.b{border-color:var(--have);color:var(--have)}
+.cover{position:relative}
+.cover .veil{position:absolute;inset:0;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--display);font-weight:800;font-size:1.3rem;padding:12px}
+footer{margin-top:36px;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){.opt,.card,.chip{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="cross" aria-hidden="true"></div>
+    <div>
+      <h1>What's the Matter?</h1>
+      <p class="sub">Unit 2 · Health problems · <span class="v-have">have</span> and <span class="v-feel">feel</span></p>
+    </div>
+  </header>
+
+  <nav role="tablist" aria-label="Activities">
+    <button class="tab" role="tab" id="t-vocab" aria-selected="true" data-p="vocab">1 · Vocabulary</button>
+    <button class="tab" role="tab" id="t-quiz" aria-selected="false" data-p="quiz">2 · Picture quiz</button>
+    <button class="tab" role="tab" id="t-gram" aria-selected="false" data-p="gram">3 · have / feel</button>
+    <button class="tab" role="tab" id="t-game" aria-selected="false" data-p="game">4 · Practice</button>
+    <button class="tab" role="tab" id="t-mime" aria-selected="false" data-p="mime">5 · Team Time</button>
+  </nav>
+
+  <!-- 1 VOCAB -->
+  <section id="p-vocab" role="tabpanel">
+    <h2>Listen, point, and say</h2>
+    <p class="hint">Tap a card to see the word and hear it. <span class="es">Toca la tarjeta para ver y escuchar la palabra.</span></p>
+    <div class="toolbar">
+      <button class="btn" id="showAll">Show all words</button>
+      <button class="btn" id="hideAll">Hide all words</button>
+    </div>
+    <div class="grid" id="vgrid"></div>
+  </section>
+
+  <!-- 2 QUIZ -->
+  <section id="p-quiz" role="tabpanel" hidden>
+    <h2>What's the matter?</h2>
+    <p class="hint">Look at the picture and choose the health problem. <span class="es">Elige el problema de salud.</span></p>
+    <div class="score"><span id="qScore">0 / 12</span><div class="dots" id="qDots"></div></div>
+    <div class="stage">
+      <div class="pic" id="qPic" role="img" aria-label="Health problem picture"></div>
+      <div>
+        <p class="prompt">What's the matter?</p>
+        <div class="opts" id="qOpts"></div>
+        <div class="feedback" id="qFb" aria-live="polite"></div>
+        <button class="btn primary" id="qNext" hidden>Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 GRAMMAR -->
+  <section id="p-gram" role="tabpanel" hidden>
+    <h2><span class="v-have">have</span> and <span class="v-feel">feel</span></h2>
+    <p class="hint">The verb changes with <strong>he, she, it</strong> and one person's name. <span class="es">Con he, she, it (o un nombre) agregamos -s: have → has, feel → feels.</span></p>
+    <div class="rules">
+      <div class="rule have">
+        <h3>have / has + a problem</h3>
+        <table>
+          <tr><td>I / You / We / They</td><td><span class="v-have">have</span> a headache.</td></tr>
+          <tr><td>He / She / It</td><td><span class="v-have">has</span> a headache.</td></tr>
+        </table>
+        <p class="with">flu · headache · sore throat · temperature · stomachache · cold · broken arm · earache · cough · cut</p>
+      </div>
+      <div class="rule feel">
+        <h3>feel / feels + how you are</h3>
+        <table>
+          <tr><td>I / You / We / They</td><td><span class="v-feel">feel</span> sick.</td></tr>
+          <tr><td>He / She / It</td><td><span class="v-feel">feels</span> sick.</td></tr>
+        </table>
+        <p class="with">sick · dizzy</p>
+      </div>
+    </div>
+
+    <div class="builder">
+      <h2 style="font-size:1.3rem">Sentence builder</h2>
+      <p class="hint" style="margin-bottom:10px">Choose a person and a picture. <span class="es">Elige una persona y una imagen.</span></p>
+      <div class="chips" id="bPron"></div>
+      <div class="minis" id="bPics"></div>
+      <p class="sentence" id="bOut" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 4 PRACTICE -->
+  <section id="p-game" role="tabpanel" hidden>
+    <h2>Circle the correct word</h2>
+    <p class="hint">Choose <span class="v-have">have</span>, <span class="v-have">has</span>, <span class="v-feel">feel</span> or <span class="v-feel">feels</span>. <span class="es">Fíjate en la persona y en la palabra de salud.</span></p>
+    <div class="score"><span id="gScore">0 / 10</span><div class="dots" id="gDots"></div></div>
+    <div class="stage">
+      <div class="pic" id="gPic" role="img" aria-label="Health problem picture"></div>
+      <div>
+        <p class="sentence" id="gSent" style="margin:0 0 16px"></p>
+        <div class="opts" id="gOpts"></div>
+        <div class="feedback" id="gFb" aria-live="polite"></div>
+        <button class="btn primary" id="gNext" hidden>Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 MIME -->
+  <section id="p-mime" role="tabpanel" hidden>
+    <h2>Take turns miming and guessing</h2>
+    <p class="hint">One student looks at the secret card and mimes. The class asks and guesses. <span class="es">Un alumno ve la tarjeta secreta y la actúa; el grupo adivina.</span></p>
+    <div class="mime">
+      <div class="cover">
+        <div class="pic" id="mPic" role="img" aria-label="Secret card"></div>
+        <div class="veil" id="mVeil">Secret card<br>Tap “Peek” to look</div>
+      </div>
+      <div>
+        <div class="bubble">What's the matter with me?</div><br>
+        <div class="bubble b" id="mAns">You have the … ?</div>
+        <div class="toolbar" style="margin-top:16px">
+          <button class="btn" id="mPeek">Peek</button>
+          <button class="btn" id="mReveal">Show the answer</button>
+          <button class="btn primary" id="mNew">New card</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Vocabulary from Unit 2, Lesson 1–2. Sound uses your device's English voice.</footer>
+</div>
+
+<script>
+const ITEMS=[
+ {w:"flu",a:"the",k:"have"},{w:"headache",a:"a",k:"have"},{w:"sore throat",a:"a",k:"have"},{w:"dizzy",a:"",k:"feel"},
+ {w:"temperature",a:"a",k:"have"},{w:"sick",a:"",k:"feel"},{w:"stomachache",a:"a",k:"have"},{w:"cold",a:"a",k:"have"},
+ {w:"broken arm",a:"a",k:"have"},{w:"earache",a:"an",k:"have"},{w:"cough",a:"a",k:"have"},{w:"cut",a:"a",k:"have"}
+];
+ITEMS.forEach((it,i)=>{it.i=i;it.phrase=(it.a?it.a+" ":"")+it.w;});
+const PRON=[
+ {p:"I",third:false},{p:"You",third:false},{p:"We",third:false},{p:"They",third:false},
+ {p:"He",third:true},{p:"She",third:true},{p:"Emma",third:true},{p:"Liam",third:true},{p:"Mia",third:true}
+];
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function setPic(el,i){const c=i%4,r=Math.floor(i/4);el.style.backgroundPosition=(c*100/3)+"% "+(r*100/2.26)+"%";}
+function verb(it,pr){return it.k==="have"?(pr.third?"has":"have"):(pr.third?"feels":"feel");}
+function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.85;s.speak(u);}catch(e){}}
+const vClass=v=>v.startsWith("ha")?"v-have":"v-feel";
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t?"true":"false"));
+  document.querySelectorAll("[role=tabpanel]").forEach(p=>p.hidden=p.id!=="p-"+t.dataset.p);
+}));
+
+/* 1 vocab */
+const vgrid=$("vgrid");
+ITEMS.forEach(it=>{
+  const b=document.createElement("button");b.className="card";b.type="button";
+  b.innerHTML='<div class="pic"></div><div class="word"><span class="q">?</span></div>';
+  setPic(b.querySelector(".pic"),it.i);
+  b.addEventListener("click",()=>{showWord(b,it,true);speak(it.w);});
+  b._it=it;vgrid.appendChild(b);
+});
+function showWord(b,it,on){
+  b.querySelector(".word").innerHTML=on?it.w+' <span class="tag '+it.k+'">'+it.k+'</span>':'<span class="q">?</span>';
+}
+$("showAll").onclick=()=>vgrid.querySelectorAll(".card").forEach(b=>showWord(b,b._it,true));
+$("hideAll").onclick=()=>vgrid.querySelectorAll(".card").forEach(b=>showWord(b,b._it,false));
+
+/* 2 quiz */
+let qOrder=[],qPos=0,qRight=0,qRes=[];
+function qStart(){qOrder=shuffle(ITEMS);qPos=0;qRight=0;qRes=[];qShow();}
+function dots(el,res,total){el.innerHTML="";for(let i=0;i<total;i++){const d=document.createElement("span");d.className="dot"+(res[i]===true?" r":res[i]===false?" w":"");el.appendChild(d);}}
+function qShow(){
+  $("qScore").textContent=qRight+" / 12";dots($("qDots"),qRes,12);
+  $("qNext").hidden=true;$("qFb").innerHTML="";
+  if(qPos>=qOrder.length){$("qOpts").innerHTML="";$("qFb").innerHTML='<span class="good">Finished! You got '+qRight+' out of 12.</span>';$("qNext").textContent="Play again";$("qNext").hidden=false;return;}
+  const it=qOrder[qPos];setPic($("qPic"),it.i);
+  const opts=shuffle([it,...shuffle(ITEMS.filter(x=>x!==it)).slice(0,3)]);
+  $("qOpts").innerHTML="";
+  opts.forEach(o=>{const b=document.createElement("button");b.className="opt";b.type="button";b.textContent=o.w;
+    b.onclick=()=>{
+      const ok=o===it;qRes.push(ok);if(ok)qRight++;
+      $("qOpts").querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.textContent===it.w)x.classList.add("right");});
+      if(!ok)b.classList.add("wrong");
+      const s="I "+verb(it,PRON[0])+" "+it.phrase+".";
+      $("qFb").innerHTML=(ok?'<span class="good">Well done!</span> ':'<span class="bad">Oops! It\'s “'+it.w+'”.</span> ')+'<br>“I <span class="'+vClass(verb(it,PRON[0]))+'">'+verb(it,PRON[0])+'</span> '+it.phrase+'.”';
+      speak(s);qPos++;$("qScore").textContent=qRight+" / 12";dots($("qDots"),qRes,12);
+      $("qNext").textContent=qPos>=12?"See score":"Next";$("qNext").hidden=false;$("qNext").focus();
+    };$("qOpts").appendChild(b);});
+}
+$("qNext").onclick=()=>{if(qPos>=qOrder.length&&$("qOpts").innerHTML==="")qStart();else qShow();};
+qStart();
+
+/* 3 builder */
+let bP=PRON[5],bI=ITEMS[1];
+PRON.forEach(pr=>{const c=document.createElement("button");c.className="chip";c.type="button";c.textContent=pr.p;c.setAttribute("aria-pressed",pr===bP);
+  c.onclick=()=>{bP=pr;$("bPron").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));bRender();};$("bPron").appendChild(c);});
+ITEMS.forEach(it=>{const m=document.createElement("button");m.className="mini";m.type="button";m.setAttribute("aria-label",it.w);m.setAttribute("aria-pressed",it===bI);
+  m.innerHTML='<div class="pic"></div>';setPic(m.querySelector(".pic"),it.i);
+  m.onclick=()=>{bI=it;$("bPics").querySelectorAll(".mini").forEach(x=>x.setAttribute("aria-pressed",x===m));bRender();};$("bPics").appendChild(m);});
+function bRender(){const v=verb(bI,bP);const s=bP.p+" "+v+" "+bI.phrase+".";
+  $("bOut").innerHTML='<span>'+bP.p+' <span class="'+vClass(v)+'">'+v+'</span> '+bI.phrase+'.</span><button class="speak" type="button" id="bSay">Listen</button>';
+  $("bSay").onclick=()=>speak(s);}
+bRender();
+
+/* 4 practice */
+let gQs=[],gPos=0,gRight=0,gRes=[];
+function gStart(){gQs=[];const its=shuffle(ITEMS).slice(0,10);
+  its.forEach((it,i)=>{gQs.push({it,pr:PRON[Math.floor(Math.random()*PRON.length)]});});
+  gPos=0;gRight=0;gRes=[];gShow();}
+function gShow(){
+  $("gScore").textContent=gRight+" / 10";dots($("gDots"),gRes,10);$("gNext").hidden=true;$("gFb").innerHTML="";
+  if(gPos>=gQs.length){$("gOpts").innerHTML="";$("gSent").textContent="";$("gFb").innerHTML='<span class="good">Finished! You got '+gRight+' out of 10.</span>';$("gNext").textContent="Play again";$("gNext").hidden=false;return;}
+  const {it,pr}=gQs[gPos];setPic($("gPic"),it.i);
+  $("gSent").innerHTML=pr.p+' <span class="blank">?</span> '+it.phrase+'.';
+  $("gOpts").innerHTML="";
+  ["have","has","feel","feels"].forEach(v=>{const b=document.createElement("button");b.className="opt";b.type="button";b.textContent=v;
+    b.onclick=()=>{const right=verb(it,pr);const ok=v===right;gRes.push(ok);if(ok)gRight++;
+      $("gOpts").querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.textContent===right)x.classList.add("right");});
+      if(!ok)b.classList.add("wrong");
+      $("gSent").innerHTML=pr.p+' <span class="'+vClass(right)+'">'+right+'</span> '+it.phrase+'.';
+      const why=(it.k==="have"?"“"+it.w+"” is a problem you <b>have</b>.":"“"+it.w+"” is how you <b>feel</b>.")+" "+(pr.third?pr.p+" = one person (he/she) → add <b>-s</b>.":pr.p+" → no -s.");
+      $("gFb").innerHTML=(ok?'<span class="good">Correct!</span> ':'<span class="bad">Not quite.</span> ')+why;
+      speak(pr.p+" "+right+" "+it.phrase);gPos++;$("gScore").textContent=gRight+" / 10";dots($("gDots"),gRes,10);
+      $("gNext").textContent=gPos>=10?"See score":"Next";$("gNext").hidden=false;$("gNext").focus();
+    };$("gOpts").appendChild(b);});
+}
+$("gNext").onclick=()=>{if(gPos>=gQs.length&&$("gOpts").innerHTML==="")gStart();else gShow();};
+gStart();
+
+/* 5 mime */
+let mIt=null,mDeck=[];
+function mNew(){if(!mDeck.length)mDeck=shuffle(ITEMS);mIt=mDeck.pop();setPic($("mPic"),mIt.i);$("mVeil").hidden=false;$("mVeil").innerHTML="Secret card<br>Tap “Peek” to look";$("mAns").innerHTML="You … ?";$("mPeek").textContent="Peek";}
+$("mPeek").onclick=()=>{const v=$("mVeil");v.hidden=!v.hidden;$("mPeek").textContent=v.hidden?"Hide":"Peek";};
+$("mReveal").onclick=()=>{const v=verb(mIt,PRON[1]);$("mAns").innerHTML='You <span class="'+vClass(v)+'">'+v+'</span> '+mIt.phrase+'.';$("mVeil").hidden=true;$("mPeek").textContent="Hide";speak("You "+v+" "+mIt.phrase);};
+$("mNew").onclick=mNew;
+mNew();
+</script>
+
+</body>
+</html>
